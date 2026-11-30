@@ -1,0 +1,29 @@
+# Fetched upstream sources and build trees
+/src/
+/build/
+/downloads/
+
+# Generated artifacts (payload, kernel, rootfs, local tools)
+/artifacts/*
+!/artifacts/README.md
+/dist/
+
+# Host tools
+/host/udisp-send
+/host/linux-driver/*.o
+/host/linux-driver/*.ko
+/host/linux-driver/*.mod
+/host/linux-driver/*.mod.c
+/host/linux-driver/*.cmd
+/host/linux-driver/.*.cmd
+/host/linux-driver/Module.symvers
+/host/linux-driver/modules.order
+/host/linux-driver/.module-common.o
+/host/linux-driver/.cache.mk
+/host/linux-driver/src/*.o
+/host/linux-driver/src/.*.cmd
+
+# Editor and OS noise
+.DS_Store
+*.swp
+*~

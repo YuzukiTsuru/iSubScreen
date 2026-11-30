@@ -1,0 +1,96 @@
+name: firmware
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: firmware-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential bc bison flex cpio rsync file unzip wget \
+            libncurses-dev libssl-dev libelf-dev device-tree-compiler \
+            python3 perl git curl tar \
+            gcc-aarch64-linux-gnu \
+            pkg-config libusb-1.0-0-dev libturbojpeg0-dev shellcheck
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-none-softfloat
+
+      - name: Cache Buildroot downloads and output
+        uses: actions/cache@v4
+        with:
+          path: |
+            downloads
+            build/output
+          key: firmware-${{ runner.os }}-${{ hashFiles('deps.lock', 'br2-external/**', 'kernel/config-16k') }}
+          restore-keys: |
+            firmware-${{ runner.os }}-
+
+      - name: Fetch pinned sources
+        run: make bootstrap
+
+      - name: Build kernel
+        run: make kernel
+
+      - name: Build rootfs
+        run: make rootfs
+
+      - name: Build m1n1
+        run: make m1n1
+
+      - name: Build pongoterm
+        run: make pongoterm
+
+      - name: Assemble firmware
+        run: make payload
+
+      - name: Verify firmware
+        run: make verify-payload
+
+      - name: Run host checks
+        run: make check
+
+      - name: Collect release files
+        run: |
+          mkdir -p dist
+          cp artifacts/m1n1-linux-buildroot-pongo.bin dist/
+          cp artifacts/pongoterm dist/
+          (
+            cd dist
+            sha256sum m1n1-linux-buildroot-pongo.bin pongoterm > SHA256SUMS
+          )
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: isubscreen-firmware
+          path: dist/
+          if-no-files-found: error
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/* \
+            --title "${GITHUB_REF_NAME}" \
+            --notes "Firmware built from ${GITHUB_SHA}."

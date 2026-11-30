@@ -1,0 +1,18 @@
+diff --git a/src/main.c b/src/main.c
+index d4e828c..ceabf8d 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -196,10 +196,11 @@ void m1n1_main(void)
+     nvme_shutdown();
+     exception_shutdown();
+ #ifndef BRINGUP
+-    usb_iodev_shutdown();
++    /* usb_iodev_shutdown(); -- keep the m1n1 USB debug port alive for host console */
+     display_shutdown(DCP_SLEEP_IF_EXTERNAL);
+ #ifdef USE_FB
+-    fb_shutdown(next_stage.restore_logo);
++    /* Local debug: keep the m1n1 framebuffer; do not let fb_clear_console() clear it. */
++    /* fb_shutdown(next_stage.restore_logo); */
+ #endif
+     mmu_shutdown();
+ #endif

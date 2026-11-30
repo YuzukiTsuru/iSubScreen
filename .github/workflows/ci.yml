@@ -1,0 +1,27 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential pkg-config \
+            libusb-1.0-0-dev libturbojpeg0-dev shellcheck
+
+      - name: Check scripts and host tools
+        run: make check
+
+      - name: Build udisp-send
+        run: make host

@@ -1,0 +1,10 @@
+# Minimal init for the iPhone 7 USB display initramfs.
+# The cpio /init mounts devtmpfs and execs /sbin/init.
+
+::sysinit:/bin/mount -t proc proc /proc
+::sysinit:/bin/mount -t sysfs sysfs /sys
+::sysinit:/bin/mkdir -p /dev/pts /dev/shm /run
+::sysinit:/bin/mount -a
+::sysinit:/etc/init.d/rcS
+::shutdown:/etc/init.d/rcK
+::shutdown:/bin/umount -a -r

@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MIT
+config BR2_PACKAGE_USBDISP
+	bool "usbdisp"
+	help
+	  xfz1986 USB display frame receiver for the iPhone 7.
+	  Reads framed JPEG/RGB data from a FunctionFS bulk OUT
+	  endpoint and blits it to /dev/fb0.

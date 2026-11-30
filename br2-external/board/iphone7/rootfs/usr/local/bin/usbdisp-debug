@@ -1,0 +1,83 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Fallback when the display gadget fails: hand the UDC to an NCM gadget,
+# serve DHCP, and start telnetd so the host can log in and inspect.
+exec >/dev/tty0 2>&1
+set -x
+
+PATH=/sbin:/usr/sbin:/bin:/usr/bin
+export PATH
+
+CFG=/sys/kernel/config
+G=$CFG/usb_gadget/udisp
+D=$CFG/usb_gadget/dbg
+
+mkdir -p /sys/fs/pstore
+mount -t pstore pstore /sys/fs/pstore 2>/dev/null
+: >/tmp/pstore-dmesg
+for f in /sys/fs/pstore/*; do
+	[ -f "$f" ] || continue
+	cat "$f" >>/tmp/pstore-dmesg 2>/dev/null
+done
+if [ -s /tmp/pstore-dmesg ]; then
+	echo "--- pstore from previous boot ---"
+	tail -n 100 /tmp/pstore-dmesg
+fi
+
+if [ -s "$G/UDC" ]; then
+	echo "" > "$G/UDC" 2>/dev/null
+fi
+
+UDC=""
+for u in /sys/class/udc/*; do
+	[ -e "$u" ] || continue
+	UDC=${u##*/}
+	break
+done
+if [ -z "$UDC" ]; then
+	echo "debug: no UDC"
+	exit 1
+fi
+
+if [ -s "$D/UDC" ]; then
+	echo "" > "$D/UDC" 2>/dev/null
+fi
+
+mkdir -p "$D"
+echo 0x05ac > "$D/idVendor"
+echo 0x4142 > "$D/idProduct"
+echo 0x0200 > "$D/bcdUSB"
+mkdir -p "$D/strings/0x409"
+echo "Hoolock" > "$D/strings/0x409/manufacturer"
+echo "iphone7 debug NCM" > "$D/strings/0x409/product"
+echo "0001" > "$D/strings/0x409/serialnumber"
+
+mkdir -p "$D/functions/ncm.usb0"
+mkdir -p "$D/configs/c.1/strings/0x409"
+echo "debug" > "$D/configs/c.1/strings/0x409/configuration"
+ln -sfn "$D/functions/ncm.usb0" "$D/configs/c.1/ncm.usb0"
+
+if ! echo "$UDC" > "$D/UDC"; then
+	echo "debug: UDC bind failed"
+	exit 1
+fi
+
+IF=$(cat "$D/functions/ncm.usb0/ifname" 2>/dev/null)
+[ -n "$IF" ] || IF=usb0
+ifconfig "$IF" 172.16.42.1 netmask 255.255.255.0 up
+mkdir -p /dev/pts
+mount -t devpts devpts /dev/pts 2>/dev/null
+
+cat >/tmp/udhcpd.conf <<EOF
+start 172.16.42.2
+end 172.16.42.2
+interface $IF
+option subnet 255.255.255.0
+option router 172.16.42.1
+option dns 172.16.42.1
+lease_file /tmp/udhcpd.leases
+EOF
+udhcpd /tmp/udhcpd.conf
+
+telnetd -l /bin/sh -p 23
+echo "debug NCM up on $IF, telnet 172.16.42.1"

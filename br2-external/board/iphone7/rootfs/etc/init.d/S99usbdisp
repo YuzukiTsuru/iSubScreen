@@ -1,0 +1,203 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Configure the xfz1986 USB display gadget (FunctionFS) and start the
+# frame receiver. All output goes to the phone screen (tty0).
+#
+# By default the UDC belongs to the display function alone. udisp=composite
+# adds an NCM function for telnet; udisp=debug replaces the display gadget
+# with a standalone NCM debug gadget (see usbdisp-debug).
+
+exec >/dev/tty0 2>&1
+
+PATH=/sbin:/usr/sbin:/bin:/usr/bin
+export PATH
+set -x
+
+# The PMIC backlight default is dim; take it to max.
+for bl in /sys/class/backlight/*; do
+	[ -d "$bl" ] || continue
+	max=$(cat "$bl/max_brightness" 2>/dev/null)
+	if [ -n "$max" ]; then
+		echo "$max" > "$bl/brightness" 2>/dev/null || true
+	fi
+done
+
+CFG=/sys/kernel/config
+G=$CFG/usb_gadget/udisp
+FFS=usbdisp0
+MNT=/dev/usb-ffs/$FFS
+PIDFILE=/run/usbdisp.pid
+VID=0x303a
+PID=0x2986
+PRODUCT="iphoneudisp0_R750x1334_Ejpg4_Fps30_Bl4000"
+
+mkdir -p /run /sys/kernel/config
+mount -t configfs none /sys/kernel/config 2>/dev/null
+
+if grep -q 'udisp=debug' /proc/cmdline; then
+	echo "debug boot: NCM/telnet only, display gadget skipped"
+	/usr/local/bin/usbdisp-debug
+	exit 0
+fi
+
+COMPOSITE=0
+if grep -q 'udisp=composite' /proc/cmdline; then
+	COMPOSITE=1
+fi
+NOIMAGE=0
+if grep -q 'udisp=noimage' /proc/cmdline; then
+	NOIMAGE=1
+fi
+
+# Tear down anything left by an earlier run in this boot. On a clean boot
+# none of this exists and every step is a no-op.
+if [ -s "$PIDFILE" ]; then
+	kill "$(cat "$PIDFILE")" 2>/dev/null
+	sleep 1
+fi
+if [ -s "$G/UDC" ]; then
+	echo "" > "$G/UDC" 2>/dev/null
+fi
+umount "$MNT" 2>/dev/null
+if [ -L "$G/configs/c.1/ffs.$FFS" ]; then
+	rm -f "$G/configs/c.1/ffs.$FFS"
+fi
+if [ -L "$G/configs/c.1/ncm.usb0" ]; then
+	rm -f "$G/configs/c.1/ncm.usb0"
+fi
+if [ -d "$G/functions/ncm.usb0" ]; then
+	rmdir "$G/functions/ncm.usb0" 2>/dev/null
+fi
+if [ -d "$G/functions/ffs.$FFS" ]; then
+	rmdir "$G/functions/ffs.$FFS" 2>/dev/null
+fi
+if [ -d "$G/configs/c.1/strings/0x409" ]; then
+	rmdir "$G/configs/c.1/strings/0x409" 2>/dev/null
+fi
+if [ -d "$G/configs/c.1" ]; then
+	rmdir "$G/configs/c.1" 2>/dev/null
+fi
+if [ -d "$G/strings/0x409" ]; then
+	rmdir "$G/strings/0x409" 2>/dev/null
+fi
+if [ -d "$G" ]; then
+	rmdir "$G" 2>/dev/null
+fi
+
+i=0
+UDC=""
+while [ -z "$UDC" ] && [ "$i" -lt 30 ]; do
+	for u in /sys/class/udc/*; do
+		[ -e "$u" ] || continue
+		UDC=${u##*/}
+		break
+	done
+	[ -n "$UDC" ] || sleep 1
+	i=$((i + 1))
+done
+if [ -z "$UDC" ]; then
+	echo "no UDC in /sys/class/udc"
+	exit 1
+fi
+echo "UDC: $UDC"
+
+fail() {
+	echo "FAIL: $*"
+	/usr/local/bin/usbdisp-debug
+	exit 1
+}
+
+if ! mkdir -p "$G"; then
+	ls -la "$CFG/usb_gadget" 2>&1
+	fail "mkdir $G"
+fi
+echo "$VID" > "$G/idVendor"
+echo "$PID" > "$G/idProduct"
+echo 0x0200 > "$G/bcdUSB"
+
+mkdir -p "$G/strings/0x409"
+echo "xfz1986" > "$G/strings/0x409/manufacturer"
+echo "$PRODUCT" > "$G/strings/0x409/product"
+echo "0001" > "$G/strings/0x409/serialnumber"
+
+if ! mkdir -p "$G/functions/ffs.$FFS"; then
+	ls -la "$G/functions" 2>&1
+	fail "mkdir $G/functions/ffs.$FFS"
+fi
+if [ "$COMPOSITE" = 1 ]; then
+	if ! mkdir -p "$G/functions/ncm.usb0"; then
+		fail "mkdir $G/functions/ncm.usb0"
+	fi
+fi
+mkdir -p "$G/configs/c.1/strings/0x409"
+echo "udisp" > "$G/configs/c.1/strings/0x409/configuration"
+ln -sfn "$G/functions/ffs.$FFS" "$G/configs/c.1/ffs.$FFS"
+if [ "$COMPOSITE" = 1 ]; then
+	ln -sfn "$G/functions/ncm.usb0" "$G/configs/c.1/ncm.usb0"
+fi
+
+mkdir -p "$MNT"
+if ! mount -t functionfs "$FFS" "$MNT"; then
+	fail "mount functionfs $FFS at $MNT"
+fi
+if [ ! -e "$MNT/ep0" ]; then
+	ls -la "$MNT" 2>&1
+	fail "$MNT/ep0 missing after mount"
+fi
+
+# Let the receiver own the framebuffer. Unbinding fbcon stops the kernel
+# console from repainting the terminal over frames.
+for v in /sys/class/vtconsole/vtcon*; do
+	echo 0 > "$v/bind" 2>/dev/null || true
+done
+
+rm -f /tmp/usbdisp-ready /tmp/usbdisp.log
+if [ "$NOIMAGE" = 1 ]; then
+	/usr/bin/usbdisp-recv "$MNT" /dev/fb0 noimage >/tmp/usbdisp.log 2>&1 &
+else
+	/usr/bin/usbdisp-recv "$MNT" /dev/fb0 >/tmp/usbdisp.log 2>&1 &
+fi
+echo $! > "$PIDFILE"
+
+i=0
+while [ ! -e "$MNT/ep1" ] && [ ! -e /tmp/usbdisp-ready ] && [ "$i" -lt 20 ]; do
+	sleep 1
+	i=$((i + 1))
+done
+if [ ! -e "$MNT/ep1" ] && [ ! -e /tmp/usbdisp-ready ]; then
+	echo "--- usbdisp log ---"
+	cat /tmp/usbdisp.log 2>/dev/null
+	echo "--- mounts ---"
+	grep -E 'functionfs|configfs' /proc/mounts 2>/dev/null
+	echo "--- ffs dir ---"
+	ls -la "$MNT" 2>&1
+	echo "--- usbdisp process ---"
+	ps 2>/dev/null | grep usbdisp
+	echo "--- dmesg ---"
+	dmesg | tail -20 2>&1
+	fail "usbdisp-recv did not publish descriptors"
+fi
+echo "descriptors ready (ep1 present)"
+
+if ! echo "$UDC" > "$G/UDC"; then
+	fail "UDC bind"
+fi
+echo "udisp bound to $UDC"
+
+if [ "$COMPOSITE" = 1 ]; then
+	sleep 1
+	IF=$(cat "$G/functions/ncm.usb0/ifname" 2>/dev/null)
+	[ -n "$IF" ] || IF=usb0
+	ifconfig "$IF" 172.16.42.1 netmask 255.255.255.0 up
+	cat >/tmp/udhcpd.conf <<EOF
+start 172.16.42.2
+end 172.16.42.2
+interface $IF
+option subnet 255.255.255.0
+option router 172.16.42.1
+option dns 172.16.42.1
+lease_file /tmp/udhcpd.leases
+EOF
+	udhcpd /tmp/udhcpd.conf
+	echo "composite debug: telnet 172.16.42.1 ($IF)"
+fi
