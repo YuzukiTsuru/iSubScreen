@@ -11,8 +11,8 @@ for this README.
 | `rootfs/rootfs.cpio.gz` | `scripts/build-rootfs.sh` |
 | `m1n1-linux-buildroot-pongo.bin` | `scripts/build-payload.sh` |
 | `pongoterm` | `scripts/build-pongoterm.sh`, or a release asset |
-| `Pongo.bin` | external: palera1n / PongoOS |
-| `palera1n` | external: https://github.com/palera1n/palera1n/releases |
+| `Pongo.bin` | `release/Pongo.bin`, or a release asset |
+| `palera1n` | downloaded by `scripts/quickstart.sh`, or upstream release |
 
 A release tarball only needs `m1n1-linux-buildroot-pongo.bin` and `pongoterm`.
 Put them here and boot with `REBUILD_PAYLOAD=0 sudo scripts/pongo-usbdisp.sh`.

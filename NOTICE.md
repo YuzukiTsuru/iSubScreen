@@ -8,6 +8,7 @@ plus one vendored Linux kernel module under GPL-2.0.
 | Path | Component | License | Source |
 |---|---|---|---|
 | `host/linux-driver/` | xfz1986 USB display DRM driver | GPL-2.0 (`host/linux-driver/LICENSE`) | https://github.com/chuanjinpang/win10_idd_xfz1986_usb_graphic_driver_display |
+| `release/Pongo.bin` | PongoOS 2.6.3 payload | MIT (`release/PongoOS-LICENSE.md`) | https://github.com/checkra1n/pongoOS |
 
 `host/linux-driver/` is a Linux port of the vendor driver. The working tree
 contains small compatibility changes for Linux 7.0 (`dma_buf_map` to

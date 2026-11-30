@@ -75,9 +75,10 @@ jobs:
           mkdir -p dist
           cp artifacts/m1n1-linux-buildroot-pongo.bin dist/
           cp artifacts/pongoterm dist/
+          cp release/Pongo.bin dist/
           (
             cd dist
-            sha256sum m1n1-linux-buildroot-pongo.bin pongoterm > SHA256SUMS
+            sha256sum m1n1-linux-buildroot-pongo.bin pongoterm Pongo.bin > SHA256SUMS
           )
 
       - name: Upload firmware artifact
@@ -93,5 +94,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "${GITHUB_REF_NAME}" dist/* \
-            --title "${GITHUB_REF_NAME}" \
-            --notes "Firmware built from ${GITHUB_SHA}."
+            --title "iSubScreen ${GITHUB_REF_NAME}" \
+            --generate-notes

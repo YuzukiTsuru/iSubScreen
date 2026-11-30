@@ -19,7 +19,9 @@ cycle needs the host and the palera1n -> PongoOS sequence.
 - Linux host for booting, with a direct USB-A port (no hub).
 - A data-capable Lightning cable.
 - Windows 10/11 or a Linux compositor for the display side.
-- `palera1n` and `Pongo.bin` in `artifacts/` or on `PATH`.
+- Linux x86_64 for the prebuilt `pongoterm`; other architectures can build it
+  from source (see below). `quickstart.sh` downloads `palera1n`, `Pongo.bin`,
+  and the firmware.
 
 Build dependencies:
 
@@ -41,27 +43,36 @@ m1n1 needs Rust:
 rustup target add aarch64-unknown-none-softfloat
 ```
 
-## Quick start with a CI build
-
-The `firmware` workflow uploads an `isubscreen-firmware` artifact containing
-the payload, `pongoterm`, and `SHA256SUMS`. Download it with GitHub CLI:
+## Quick start
 
 ```bash
 git clone https://github.com/YuzukiTsuru/iSubScreen.git
 cd iSubScreen
-mkdir -p artifacts
-gh run download --repo YuzukiTsuru/iSubScreen \
-  --name isubscreen-firmware --dir artifacts
-
-cp /path/to/palera1n artifacts/
-cp /path/to/Pongo.bin artifacts/
-
-REBUILD_PAYLOAD=0 sudo scripts/pongo-usbdisp.sh
+sudo scripts/quickstart.sh
 ```
 
-If no artifact is available, build from source below. Once a `v*` tag is
-pushed, the workflow also attaches the same files to a GitHub Release, and
-`releases/latest/download/<file>` works.
+`scripts/quickstart.sh`:
+
+- downloads the latest release payload, `pongoterm`, `Pongo.bin`, and
+  `SHA256SUMS`
+- verifies every checksum
+- downloads `palera1n` for the host architecture if it is not already present
+- runs the boot flow and prompts for DFU
+
+Download without booting (no root required):
+
+```bash
+scripts/quickstart.sh download
+```
+
+If no release exists yet, it falls back to the latest `isubscreen-firmware`
+CI artifact through `gh`. To reuse already verified local files:
+
+```bash
+SKIP_DOWNLOAD=1 sudo scripts/quickstart.sh
+```
+
+Releases: <https://github.com/YuzukiTsuru/iSubScreen/releases>
 
 Enter DFU when prompted:
 
@@ -160,9 +171,10 @@ receiver. Hardware behavior is tested manually with
 
 - `ci.yml` runs shellcheck, the host-tool build, and the receiver syntax check.
 - `firmware.yml` builds the kernel, rootfs, m1n1, pongoterm, and payload, runs
-  `make verify-payload`, and uploads the firmware artifact. It runs on pushes
-  to `main`, on `v*` tags, and through `workflow_dispatch` (Actions -> Run
-  workflow). A tag also creates a GitHub Release.
+  `make verify-payload`, and uploads the payload, `pongoterm`, `Pongo.bin`, and
+  `SHA256SUMS`. It runs on pushes to `main`, on `v*` tags, and through
+  `workflow_dispatch` (Actions -> Run workflow). A tag also creates a GitHub
+  Release with those files.
 - GitHub-hosted runners cannot boot an iPhone. The firmware is built and
   structurally verified in CI; the real boot test still runs on a phone.
 
@@ -192,7 +204,8 @@ See [docs/troubleshooting.md](docs/troubleshooting.md) for the full list.
 ├── kernel/              16K-page config and upstream commit
 ├── patches/             Linux and m1n1 patches
 ├── host/                udisp-send, Linux DRM driver, Windows notes
-├── scripts/             bootstrap, build, boot, checks
+├── release/             Pongo.bin and its license
+├── scripts/             bootstrap, build, quickstart, boot, checks
 ├── docs/                architecture, protocol, troubleshooting
 ├── artifacts/           generated payload/kernel/rootfs (gitignored)
 ├── build/               Buildroot source and output (gitignored)

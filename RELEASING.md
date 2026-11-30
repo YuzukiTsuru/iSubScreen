@@ -16,15 +16,15 @@ the payload, `pongoterm`, and `SHA256SUMS`.
    ```
 
 4. The workflow builds `artifacts/m1n1-linux-buildroot-pongo.bin` and
-   `artifacts/pongoterm`, runs `make verify-payload`, and publishes both files
-   with `SHA256SUMS`.
+   `artifacts/pongoterm`, collects `release/Pongo.bin`, runs
+   `make verify-payload`, and publishes all three files with `SHA256SUMS`.
 
 ## Manual fallback
 
-If CI is unavailable, attach the payload and the Linux x86_64 `pongoterm`
-binary to a release manually, plus a `SHA256SUMS` file. Do not attach
-`palera1n`, `Pongo.bin`, the kernel source, or the Buildroot build tree. Link
-to their upstream releases instead.
+If CI is unavailable, attach the payload, the Linux x86_64 `pongoterm` binary,
+and `release/Pongo.bin` to a release manually, plus a `SHA256SUMS` file. Do not
+attach `palera1n`, the kernel source, or the Buildroot build tree. Link to
+their upstream releases instead.
 
 ## Release notes
 
@@ -37,7 +37,7 @@ Record:
 
 The payload is self-contained: m1n1, bootargs, DTB, `Image.gz`, and
 `rootfs.cpio.gz`. A user needs the payload, `pongoterm`, `palera1n`, and
-`Pongo.bin` to boot.
+`Pongo.bin` to boot; `quickstart.sh` downloads all of them.
 
 CI can build and structurally verify the firmware, but GitHub-hosted runners
 cannot boot an iPhone. Hardware validation remains local.
