@@ -62,7 +62,8 @@ need_cmd() {
 download_file() {
     local url=$1 out=$2
     log "downloading $(basename "$out")"
-    if ! curl -fL --retry 3 --connect-timeout 15 -o "$out.part" "$url"; then
+    if ! curl -fL --retry 3 --connect-timeout 15 --progress-bar \
+        -o "$out.part" "$url"; then
         rm -f "$out.part"
         die "download failed: $url"
     fi
@@ -84,11 +85,6 @@ release_available() {
 download_release() {
     if [ "${SKIP_DOWNLOAD:-0}" = 1 ]; then
         verify_local || die "local firmware does not match SHA256SUMS"
-        chmod +x "$ART/pongoterm"
-        log "using verified local firmware"
-        return
-    fi
-    if verify_local; then
         chmod +x "$ART/pongoterm"
         log "using verified local firmware"
         return

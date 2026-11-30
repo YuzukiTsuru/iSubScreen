@@ -225,5 +225,6 @@ See [docs/troubleshooting.md](docs/troubleshooting.md) for the full list.
 
 Original code is MIT. `host/linux-driver/` is GPL-2.0, and
 `patches/linux/` carries GPL-2.0 kernel patches. The kernel, m1n1, pongoOS,
-Buildroot, and palera1n are fetched at build time and not redistributed. See
+Buildroot, and palera1n are fetched at build time; `release/Pongo.bin` is a
+prebuilt PongoOS payload under MIT (`release/PongoOS-LICENSE.md`). See
 [NOTICE.md](NOTICE.md).
