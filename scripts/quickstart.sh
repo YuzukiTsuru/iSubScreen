@@ -19,6 +19,7 @@ ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 ART=${ARTIFACTS_DIR:-$ROOT/artifacts}
 REPO=${REPO:-YuzukiTsuru/iSubScreen}
 BASE=${RELEASE_BASE:-https://github.com/$REPO/releases/latest/download}
+PALERA1N_VERSION=${PALERA1N_VERSION:-v2.4}
 MODE=${1:-boot}
 
 log() { printf '\n[quickstart] %s\n' "$*"; }
@@ -36,6 +37,7 @@ Environment:
   REPO            GitHub repository (default: YuzukiTsuru/iSubScreen)
   ARTIFACTS_DIR   output directory (default: <repo>/artifacts)
   PALERA1N        existing palera1n path
+  PALERA1N_VERSION  palera1n release to download (default: v2.4)
   PONGO_BIN       existing Pongo.bin path
   PONGOTERM       existing pongoterm path
   SKIP_DOWNLOAD   set to 1 to skip the download and use local files
@@ -131,8 +133,8 @@ download_palera1n() {
     *) die "unsupported architecture for palera1n: $arch" ;;
     esac
 
-    log "downloading palera1n ($asset)"
-    download_file "https://github.com/palera1n/palera1n/releases/latest/download/$asset" "$ART/palera1n"
+    log "downloading palera1n $PALERA1N_VERSION ($asset)"
+    download_file "https://github.com/palera1n/palera1n/releases/download/$PALERA1N_VERSION/$asset" "$ART/palera1n"
     chmod +x "$ART/palera1n"
     PALERA1N="$ART/palera1n"
 }
