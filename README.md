@@ -25,8 +25,9 @@ Build dependencies:
 
 ```bash
 sudo apt install \
-  build-essential git curl tar cpio rsync bc bison flex file unzip \
-  python3 perl wget libncurses-dev libssl-dev device-tree-compiler \
+  build-essential git curl tar cpio rsync bc bison flex file unzip patch \
+  bzip2 xz-utils python3 perl wget libncurses-dev libssl-dev \
+  device-tree-compiler \
   gcc-aarch64-linux-gnu \
   pkg-config libusb-1.0-0-dev libturbojpeg0-dev shellcheck
 

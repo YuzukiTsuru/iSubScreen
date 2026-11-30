@@ -24,9 +24,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            build-essential bc bison flex cpio rsync file unzip wget \
-            libncurses-dev libssl-dev libelf-dev device-tree-compiler \
-            python3 perl git curl tar \
+            build-essential bc bison flex cpio rsync file unzip wget patch \
+            bzip2 xz-utils libncurses-dev libssl-dev libelf-dev \
+            device-tree-compiler python3 perl git curl tar \
             gcc-aarch64-linux-gnu \
             pkg-config libusb-1.0-0-dev libturbojpeg0-dev shellcheck
 
@@ -34,6 +34,7 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-unknown-none-softfloat
+          components: rust-src
 
       - name: Cache Buildroot downloads and output
         uses: actions/cache@v4
