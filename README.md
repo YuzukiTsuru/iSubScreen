@@ -41,24 +41,27 @@ m1n1 needs Rust:
 rustup target add aarch64-unknown-none-softfloat
 ```
 
-## Quick start with a release payload
+## Quick start with a CI build
+
+The `firmware` workflow uploads an `isubscreen-firmware` artifact containing
+the payload, `pongoterm`, and `SHA256SUMS`. Download it with GitHub CLI:
 
 ```bash
 git clone https://github.com/YuzukiTsuru/iSubScreen.git
 cd iSubScreen
 mkdir -p artifacts
-
-curl -L -o artifacts/m1n1-linux-buildroot-pongo.bin \
-  https://github.com/YuzukiTsuru/iSubScreen/releases/latest/download/m1n1-linux-buildroot-pongo.bin
-curl -L -o artifacts/pongoterm \
-  https://github.com/YuzukiTsuru/iSubScreen/releases/latest/download/pongoterm
-chmod +x artifacts/pongoterm
+gh run download --repo YuzukiTsuru/iSubScreen \
+  --name isubscreen-firmware --dir artifacts
 
 cp /path/to/palera1n artifacts/
 cp /path/to/Pongo.bin artifacts/
 
 REBUILD_PAYLOAD=0 sudo scripts/pongo-usbdisp.sh
 ```
+
+If no artifact is available, build from source below. Once a `v*` tag is
+pushed, the workflow also attaches the same files to a GitHub Release, and
+`releases/latest/download/<file>` works.
 
 Enter DFU when prompted:
 
